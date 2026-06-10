@@ -1,0 +1,104 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: download-service-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: download-service
+      rules:
+        # High error rate
+        - alert: DownloadServiceHighErrorRate
+          expr: |
+            (
+              sum(rate(download_requests_total{status=~"5.."}[5m]))
+              /
+              sum(rate(download_requests_total[5m]))
+            ) > 0.05
+          for: 2m
+          labels:
+            severity: critical
+            team: platform
+          annotations:
+            summary: "High error rate on download service"
+            description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes"
+
+        # Latency P99 > 2s
+        - alert: DownloadServiceHighLatency
+          expr: |
+            histogram_quantile(0.99, 
+              sum(rate(download_request_duration_seconds_bucket[5m])) by (le)
+            ) > 2
+          for: 3m
+          labels:
+            severity: warning
+            team: platform
+          annotations:
+            summary: "Download service P99 latency high"
+            description: "P99 latency is {{ $value }}s"
+
+        # Integrity violations (tampering attempts)
+        - alert: DownloadIntegrityViolation
+          expr: |
+            increase(download_integrity_violations_total[5m]) > 0
+          for: 0m
+          labels:
+            severity: critical
+            team: security
+          annotations:
+            summary: "Document integrity violation detected"
+            description: "Possible tampering attempt on document downloads"
+
+        # Rate limiting triggered
+        - alert: DownloadRateLimitingActive
+          expr: |
+            sum(rate(download_rate_limit_hits_total[5m])) > 10
+          for: 1m
+          labels:
+            severity: warning
+            team: security
+          annotations:
+            summary: "Rate limiting actively blocking requests"
+            description: "{{ $value }} requests/minute being rate limited"
+
+        # Access denied spikes (possible brute force)
+        - alert: DownloadAccessDeniedSpike
+          expr: |
+            (
+              sum(rate(download_access_denied_total[5m]))
+              /
+              sum(rate(download_requests_total[5m]))
+            ) > 0.2
+          for: 2m
+          labels:
+            severity: warning
+            team: security
+          annotations:
+            summary: "High access denied rate"
+            description: "Access denied rate is {{ $value | humanizePercentage }}"
+
+        # S3 storage errors
+        - alert: DownloadStorageBackendErrors
+          expr: |
+            sum(rate(download_storage_errors_total[5m])) > 5
+          for: 2m
+          labels:
+            severity: critical
+            team: platform
+          annotations:
+            summary: "S3 storage backend errors"
+            description: "{{ $value }} storage errors per minute"
+
+        # JWT validation failures
+        - alert: DownloadJWTValidationFailures
+          expr: |
+            sum(rate(download_auth_failures_total{reason="jwt_invalid"}[5m])) > 10
+          for: 1m
+          labels:
+            severity: warning
+            team: security
+          annotations:
+            summary: "JWT validation failures spiking"
+            description: "Possible token replay or brute force attack"

@@ -1,0 +1,57 @@
+# Zero-trust: Default deny all traffic
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: deny-all
+  namespace: accounting
+spec:
+  {}
+---
+# Allow ingress gateway → download service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: download-service-policy
+  namespace: accounting
+spec:
+  selector:
+    matchLabels:
+      app: file-download-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"
+              - "cluster.local/ns/accounting/sa/api-gateway"
+      to:
+        - operation:
+            methods: ["GET"]
+            paths: ["/api/v1/downloads/*", "/health"]
+      when:
+        - key: request.headers[x-client-id]
+          values: ["*"]
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/accounting/sa/audit-service"
+      to:
+        - operation:
+            methods: ["POST"]
+            paths: ["/internal/audit"]
+---
+# Block direct external access to postgres/redis
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: backend-deny-external
+  namespace: accounting
+spec:
+  selector:
+    matchLabels:
+      tier: database
+  action: DENY
+  rules:
+    - from:
+        - source:
+            notNamespaces: ["accounting"]

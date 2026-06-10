@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: download-service-config
+  namespace: accounting
+data:
+  APP_NAME: "file-download-service"
+  DEBUG: "false"
+  STORAGE_BACKEND: "s3"
+  S3_REGION: "ap-south-1"
+  S3_BUCKET_NAME: "accounting-platform-documents-prod"
+  MAX_DOWNLOAD_SIZE_MB: "100"
+  ENABLE_AUDIT_LOG: "true"
+  AUDIT_LOG_TABLE: "audit_logs"
+  RATE_LIMIT_REQUESTS_PER_MINUTE: "60"
+  DATABASE_URL: "postgresql://user:pass@postgres-service:5432/accounting"
+  REDIS_URL: "redis://redis-service:6379/0"

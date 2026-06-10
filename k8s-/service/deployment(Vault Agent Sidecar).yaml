@@ -1,0 +1,116 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: file-download-service
+  namespace: accounting
+spec:
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        app: file-download-service
+        version: stable
+      annotations:
+        # Force redeploy when Vault secrets change
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: "download-service"
+        vault.hashicorp.com/agent-pre-populate: "true"
+        vault.hashicorp.com/agent-run-as-user: "1000"
+        vault.hashicorp.com/agent-inject-secret-db: "accounting/database/creds/download-service"
+        vault.hashicorp.com/agent-inject-template-db: |
+          {{ with secret "accounting/database/creds/download-service" -}}
+          export DB_USERNAME="{{ .Data.username }}"
+          export DB_PASSWORD="{{ .Data.password }}"
+          {{ end }}
+        vault.hashicorp.com/agent-inject-secret-aws: "accounting/aws/creds/download-service-s3"
+        vault.hashicorp.com/agent-inject-template-aws: |
+          {{ with secret "accounting/aws/creds/download-service-s3" -}}
+          export AWS_ACCESS_KEY_ID="{{ .Data.access_key }}"
+          export AWS_SECRET_ACCESS_KEY="{{ .Data.secret_key }}"
+          {{ end }}
+    spec:
+      serviceAccountName: file-download-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      initContainers:
+        # Vault agent init container populates shared volume with secrets
+        - name: vault-agent
+          image: hashicorp/vault:1.15
+          args:
+            - "agent"
+            - "-config=/vault/config/agent-config.hcl"
+          volumeMounts:
+            - name: vault-config
+              mountPath: /vault/config
+            - name: shared-data
+              mountPath: /vault/secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      containers:
+        - name: api
+          image: accounting-platform/file-download-service:v1.0.0
+          command: ["/bin/sh"]
+          args:
+            - "-c"
+            - "source /vault/secrets/db && source /vault/secrets/aws && exec uvicorn src.main:app --host 0.0.0.0 --port 8000"
+          ports:
+            - containerPort: 8000
+          env:
+            - name: APP_NAME
+              value: "file-download-service"
+            - name: DEBUG
+              value: "false"
+            - name: STORAGE_BACKEND
+              value: "s3"
+            - name: S3_REGION
+              value: "ap-south-1"
+            - name: S3_BUCKET_NAME
+              value: "accounting-platform-documents-prod"
+            - name: MAX_DOWNLOAD_SIZE_MB
+              value: "100"
+            - name: RATE_LIMIT_REQUESTS_PER_MINUTE
+              value: "60"
+            - name: REDIS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: download-service-config
+                  key: REDIS_URL
+          volumeMounts:
+            - name: shared-data
+              mountPath: /vault/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: vault-config
+          configMap:
+            name: vault-agent-config
+        - name: shared-data
+          emptyDir:
+            medium: Memory  # Secrets never touch disk
+        - name: tmp
+          emptyDir: {}

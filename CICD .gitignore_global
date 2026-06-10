@@ -1,0 +1,25 @@
+# =============================================================================
+# CI/CD & DEVOPS GITIGNORE
+# =============================================================================
+
+# Local act (GitHub Actions local runner)
+.secrets
+.actrc
+github/
+
+# Local test scripts
+scripts/local/
+*.local.sh
+*.local.yml
+
+# Ansible
+*.retry
+ansible/*.vault
+ansible/group_vars/
+ansible/host_vars/
+ansible/inventory/local/
+
+# Packer
+packer_cache/
+*.box
+output-*/

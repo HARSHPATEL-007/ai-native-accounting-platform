@@ -1,0 +1,203 @@
+# =============================================================================
+# AI-NATIVE ACCOUNTING PLATFORM - ROOT GITIGNORE
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# OS & Editor Files
+# -----------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+*.bak
+*.tmp
+*.temp
+*.orig
+*.rej
+
+# IDE - JetBrains
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.idea_modules/
+
+# IDE - VSCode
+.vscode/
+*.code-workspace
+.history/
+.devcontainer/
+
+# IDE - Vim/Neovim
+*.vim
+.nvimrc
+.nvim/
+.viminfo
+
+# IDE - Sublime
+*.sublime-project
+*.sublime-workspace
+
+# IDE - Eclipse
+.project
+.classpath
+.settings/
+*.launch
+
+# -----------------------------------------------------------------------------
+# Environment & Secrets
+# -----------------------------------------------------------------------------
+.env
+.env.local
+.env.*.local
+.env.development
+.env.test
+.env.production
+.env.staging
+.envrc
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+secrets/
+credentials/
+!k8s/vault/policies/*.hcl
+!infra/terraform/**/*.tfvars.example
+
+# -----------------------------------------------------------------------------
+# Logs & Databases
+# -----------------------------------------------------------------------------
+*.log
+*.log.*
+logs/
+log/
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.rdb
+*.aof
+*.dump
+
+# -----------------------------------------------------------------------------
+# Dependency Directories (Root Level)
+# -----------------------------------------------------------------------------
+node_modules/
+vendor/
+.pnp/
+.pnp.js
+
+# -----------------------------------------------------------------------------
+# Build & Distribution
+# -----------------------------------------------------------------------------
+dist/
+build/
+target/
+out/
+bin/
+obj/
+*.egg-info/
+*.egg
+*.whl
+*.tar.gz
+*.zip
+*.7z
+*.rar
+
+# -----------------------------------------------------------------------------
+# Docker & Container
+# -----------------------------------------------------------------------------
+docker-compose.override.yml
+.dockerignore.override
+*.dockerfile.cache
+.container/
+volumes/
+
+# -----------------------------------------------------------------------------
+# Kubernetes
+# -----------------------------------------------------------------------------
+kubeconfig
+*.kubeconfig
+*.kube/config
+k8s/**/secret*.yaml
+!k8s/**/secret*.yaml.example
+k8s/**/secrets/
+*.decrypted
+
+# -----------------------------------------------------------------------------
+# Terraform & Infrastructure
+# -----------------------------------------------------------------------------
+# (See infra/terraform/.gitignore for full rules)
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+.terraform/
+.terraform.lock.hcl
+crash.log
+crash.*.log
+*.tfbackend
+*.auto.tfvars
+
+# -----------------------------------------------------------------------------
+# Coverage & Test Reports
+# -----------------------------------------------------------------------------
+coverage/
+.coverage
+coverage.xml
+*.lcov
+htmlcov/
+.tox/
+.nox/
+pytest_cache/
+.pytest_cache/
+.hypothesis/
+test-results/
+junit.xml
+report.xml
+
+# -----------------------------------------------------------------------------
+# Temporary & Cache
+# -----------------------------------------------------------------------------
+.cache/
+cache/
+tmp/
+temp/
+*.tmp.*
+*.cache
+*.pid
+*.seed
+*.pid.lock
+__pycache__/
+.mypy_cache/
+.dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+
+# -----------------------------------------------------------------------------
+# Local Development
+# -----------------------------------------------------------------------------
+local_storage/
+data/
+uploads/
+downloads/
+scratch/
+notes/
+TODO.md
+NOTES.md
